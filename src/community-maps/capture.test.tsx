@@ -71,6 +71,26 @@ async function send() {
   fireEvent.submit(button.closest("form")!);
 }
 describe("street capture", () => {
+  it("sends a chosen neighborhood with the street and its registered map area", async () => {
+    const c = client();
+    const name = "SoMa (South of Market)";
+    const areaId = collection.areas[0].id;
+    render(<CommunityStreetCapture client={c} collection={collection}
+      neighborhoods={[{ name, group: "Downtown", areaId }]} />);
+    const street = await screen.findByLabelText("Street or nearest intersection");
+    fireEvent.change(screen.getByRole("combobox", { name: "Neighborhood or map area" }), {
+      target: { value: "place:" + name },
+    });
+    fireEvent.change(street, { target: { value: "172 2nd St" } });
+    await choose(1);
+    fireEvent.click(screen.getByRole("checkbox"));
+    await send();
+    await waitFor(() => expect(c.upload).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(c.submit).mock.calls[0][1]).toMatchObject({
+      area_id: areaId,
+      proposal: { location_text: "172 2nd St, SoMa (South of Market)" },
+    });
+  });
   it("keeps a received photo visible if saving its receipt fails and safely resumes after reload", async () => {
     Object.defineProperty(globalThis, "indexedDB", {
       value: indexedDB,

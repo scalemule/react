@@ -1,4 +1,9 @@
 "use client";
+import {
+  CommunityAreaSelect,
+  privateLocationText,
+  type CommunityNeighborhood,
+} from "./neighborhood-select";
 import { useEffect, useRef, useState } from "react";
 import {
   prepareCommunityMapAttachment,
@@ -55,6 +60,7 @@ interface StreetCaptureProps {
   client: CommunityMapsClient;
   collection: CommunityMapCollection;
   initialAreaId?: string;
+  neighborhoods?: CommunityNeighborhood[];
   featureHref?: (id: string) => string;
   guidelinesHref?: string;
   termsHref?: string;
@@ -79,6 +85,7 @@ function OpenStreetCapture({
   client,
   collection,
   initialAreaId,
+  neighborhoods,
   featureHref,
   guidelinesHref,
   termsHref,
@@ -469,7 +476,10 @@ function OpenStreetCapture({
                     v.title.trim() ||
                     Array.from(v.location.trim()).slice(0, 191).join(""),
                   description: v.description.trim(),
-                  location_text: v.location.trim(),
+                  location_text: privateLocationText(
+                    v.location,
+                    v.neighborhood,
+                  ),
                   category: v.category,
                   contributor_claim: "visitor",
                   hours: v.hours.trim() || null,
@@ -688,26 +698,31 @@ function OpenStreetCapture({
           <form className="smcm-form" onSubmit={send}>
             <fieldset className="smcm-capture-fields" disabled={!!storageError}>
               <div className="smcm-form-grid">
-                <label>
-                  Community
-                  <select
-                    value={draft.area}
-                    disabled={!!draft.batch}
-                    onChange={(e) => field("area", e.target.value)}
-                  >
-                    {collection.areas.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <CommunityAreaSelect
+                  areas={collection.areas}
+                  neighborhoods={neighborhoods}
+                  area={draft.area}
+                  neighborhood={draft.neighborhood}
+                  disabled={busy || !!draft.batch}
+                  onChange={(area, neighborhood) => {
+                    void change((d) => ({ ...d, area, neighborhood })).catch(
+                      () =>
+                        setError(
+                          "This device could not save the location. Try again.",
+                        ),
+                    );
+                  }}
+                />
                 <label>
                   Street or nearest intersection
                   <input
                     autoComplete="off"
                     required
-                    maxLength={1000}
+                    maxLength={
+                      draft.neighborhood
+                        ? 998 - draft.neighborhood.length
+                        : 1000
+                    }
                     value={draft.location}
                     readOnly={!!draft.batch}
                     onChange={(e) => field("location", e.target.value)}
@@ -967,6 +982,7 @@ function OpenStreetCapture({
           client={client}
           collection={collection}
           initialAreaId={initialAreaId}
+          neighborhoods={neighborhoods}
           guidelinesHref={guidelinesHref}
           termsHref={termsHref}
         />

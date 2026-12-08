@@ -46,6 +46,27 @@ afterEach(() => {
 });
 
 describe("CommunitySubmissionForm current location", () => {
+  it("retains a neighborhood in a text-only submission to its registered map area", async () => {
+    const submit = vi.fn(async () => ({ id: "s1", status: "SUBMITTED" }));
+    const client = { submit, upload: vi.fn() } as unknown as CommunityMapsClient;
+    const areaId = collection.areas[0].id;
+    const name = "SoMa (South of Market)";
+    render(<CommunitySubmissionForm client={client} collection={collection}
+      neighborhoods={[{ areaId, group: "Downtown", name }]} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Neighborhood or map area" }), {
+      target: { value: "place:" + name },
+    });
+    fireEvent.change(screen.getByLabelText("Name of place or display"), { target: { value: "Second Street lights" } });
+    const location = screen.getByLabelText("Location for editorial review");
+    fireEvent.change(location, { target: { value: "172 2nd St" } });
+    fireEvent.click(screen.getByLabelText(/I have read and agree/));
+    fireEvent.submit(location.closest("form")!);
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit).toHaveBeenCalledWith(collection.slug, expect.objectContaining({
+      area_id: areaId,
+      proposal: expect.objectContaining({ location_text: "172 2nd St, SoMa (South of Market)" }),
+    }));
+  });
   it("attaches the device position as private exact_geometry and lets the reader remove it", async () => {
     const getCurrentPosition = vi.fn((ok: PositionCallback) =>
       ok({
