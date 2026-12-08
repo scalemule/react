@@ -23,6 +23,7 @@ export interface CaptureDraft {
   updated: number;
   revision: number;
   area: string;
+  neighborhood?: string;
   location: string;
   category: string;
   title: string;

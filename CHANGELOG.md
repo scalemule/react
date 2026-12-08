@@ -1,3 +1,7 @@
+## 0.0.30
+
+- Community map submissions can offer named neighborhoods within registered map areas. Photo drafts retain the selection with the private location sent for review.
+
 ## 0.0.29
 
 - Community Maps neighborhoods: `CommunityCityAtlasConfig` accepts `places` (`CommunityAtlasPlace`: `id`, `name`, `coordinates`, optional `zoom`) and `focusPlace`. The guide shows a "Neighborhoods" button row and each place as a text label on the map (both map styles); choosing one flies there. `focusPlace` opens the map centred on that place (zoom 15 by default); unknown ids and unusable coordinates open on the whole community, and "Whole city/community" still fits the whole community. Neighborhood labels yield to each other on collision (the selected one always shows) and take precedence over landmark drawings.

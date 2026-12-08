@@ -1,4 +1,9 @@
 "use client";
+import {
+  CommunityAreaSelect,
+  privateLocationText,
+  type CommunityNeighborhood,
+} from "./neighborhood-select";
 import { communitySubmissionsOpen } from "./season";
 import {
   useEffect,
@@ -297,6 +302,7 @@ export function CommunitySubmissionForm({
   client,
   collection,
   initialAreaId,
+  neighborhoods,
   correctionFor,
   guidelinesHref,
   termsHref,
@@ -304,10 +310,15 @@ export function CommunitySubmissionForm({
   client: CommunityMapsClient;
   collection: CommunityMapCollection;
   initialAreaId?: string;
+  neighborhoods?: CommunityNeighborhood[];
   correctionFor?: string;
   guidelinesHref?: string;
   termsHref?: string;
 }) {
+  const [area, setArea] = useState(
+    initialAreaId || collection.areas[0]?.id || "",
+  );
+  const [neighborhood, setNeighborhood] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<string | null>(null);
@@ -350,7 +361,7 @@ export function CommunitySubmissionForm({
     const proposal: CommunityMapProposal = {
       title: field("title"),
       description: field("description"),
-      location_text: field("location"),
+      location_text: privateLocationText(field("location"), neighborhood),
       contact_email: field("email") || null,
       contact_name: field("name") || null,
       contributor_claim: field(
@@ -466,20 +477,16 @@ export function CommunitySubmissionForm({
         guide generally shows a street or neighborhood.
       </p>
       <div className="smcm-form-grid">
-        <label>
-          Community
-          <select
-            name="area"
-            defaultValue={initialAreaId || collection.areas[0]?.id}
-            required
-          >
-            {collection.areas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CommunityAreaSelect
+          areas={collection.areas}
+          neighborhoods={neighborhoods}
+          area={area}
+          neighborhood={neighborhood}
+          onChange={(id, name) => {
+            setArea(id);
+            setNeighborhood(name);
+          }}
+        />
         <label>
           Category
           <select name="category" required>
@@ -501,7 +508,11 @@ export function CommunitySubmissionForm({
       </label>
       <label>
         Location for editorial review
-        <input name="location" required maxLength={2000} />
+        <input
+          name="location"
+          required
+          maxLength={neighborhood ? 998 - neighborhood.length : 1000}
+        />
       </label>
       <p className="smcm-help">
         An address or nearest intersection helps us verify the location. This
